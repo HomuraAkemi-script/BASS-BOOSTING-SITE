@@ -1,0 +1,1374 @@
+```html
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BASS STUDIO — 音源バスブースト・速度・ピッチ調整</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', 'Noto Sans JP', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 15% 10%, rgba(56, 189, 248, 0.12), transparent 40%),
+                  radial-gradient(circle at 85% 90%, rgba(168, 85, 247, 0.12), transparent 45%),
+                  #090d16;
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+    .glass-panel {
+      background: rgba(17, 24, 39, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      box-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.55);
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 9999px;
+      background: rgba(51, 65, 85, 0.85);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      margin-top: -6px;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.6);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #7dd3fc;
+    }
+    input[type="range"].purple-slider::-webkit-slider-thumb {
+      background: #c084fc;
+      box-shadow: 0 0 10px rgba(192, 132, 252, 0.6);
+    }
+    input[type="range"].emerald-slider::-webkit-slider-thumb {
+      background: #34d399;
+      box-shadow: 0 0 10px rgba(52, 211, 153, 0.6);
+    }
+    input[type="range"]:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .drop-active {
+      border-color: #38bdf8 !important;
+      background: rgba(56, 189, 248, 0.1) !important;
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-sky-500/30 selection:text-sky-200">
+  <div class="max-w-5xl mx-auto px-4 py-5 sm:px-6 sm:py-8 space-y-5">
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 to-purple-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-white">BASS STUDIO</h1>
+          <p class="text-xs text-slate-400">バスブースト・スピード・ピッチ（自動調整対応）</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="demoBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800/90 hover:bg-slate-700 text-sky-300 border border-sky-500/30 transition flex items-center gap-1.5">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+          デモ音源を生成
+        </button>
+        <button id="resetAllBtn" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+          設定リセット
+        </button>
+      </div>
+    </header>
+
+    <!-- Upload & Track Info -->
+    <section class="glass-panel rounded-2xl p-4 sm:p-5">
+      <div id="dropZone" class="relative border-2 border-dashed border-slate-700 hover:border-sky-500/60 rounded-xl p-5 text-center transition cursor-pointer bg-slate-900/40">
+        <input id="fileInput" type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac,.webm" class="hidden" />
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+          <div class="w-11 h-11 rounded-full bg-sky-500/15 text-sky-400 flex items-center justify-center shrink-0">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
+            </svg>
+          </div>
+          <div class="text-left">
+            <p class="text-sm font-semibold text-slate-100">
+              クリックまたはドラッグ＆ドロップで音楽ファイルをアップロード
+            </p>
+            <p class="text-xs text-slate-400 mt-0.5">
+              MP3 / WAV / FLAC / M4A / OGG などに対応（ブラウザ内で処理・外部送信なし）
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Loaded Track Metadata -->
+      <div id="trackInfoBar" class="hidden mt-4 pt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">READY</span>
+          <span id="trackName" class="text-sm font-semibold text-white truncate max-w-[260px] sm:max-w-md">track.mp3</span>
+        </div>
+        <div class="flex items-center gap-2 text-xs text-slate-400 font-mono">
+          <span id="trackMeta" class="bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-700/70">44.1 kHz · Stereo</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Visualizer & Player -->
+    <section class="glass-panel rounded-2xl p-4 sm:p-5 space-y-4">
+      <div class="relative rounded-xl overflow-hidden bg-slate-950/80 border border-slate-800/80 h-36 sm:h-44">
+        <canvas id="visualizerCanvas" class="w-full h-full block"></canvas>
+        <div id="visualizerOverlay" class="absolute inset-0 flex items-center justify-center pointer-events-none">
+          <span class="text-xs sm:text-sm text-slate-500 font-medium">音源を読み込むとリアルタイム波形・低音スペクトラムが表示されます</span>
+        </div>
+        <div class="absolute top-2.5 left-3 flex items-center gap-2 pointer-events-none">
+          <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-900/80 text-sky-400 border border-sky-500/20">Spectrum</span>
+          <span id="bassMeterBadge" class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900/80 text-slate-300 border border-slate-700/50">BASS +0 dB</span>
+        </div>
+      </div>
+
+      <!-- Seek Bar -->
+      <div class="space-y-1.5">
+        <input id="seekBar" type="range" min="0" max="1000" value="0" disabled class="w-full" />
+        <div class="flex justify-between text-xs font-mono text-slate-400">
+          <span id="currentTimeLabel">0:00</span>
+          <span id="totalTimeLabel">0:00</span>
+        </div>
+      </div>
+
+      <!-- Transport Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <button id="playPauseBtn" type="button" disabled class="px-5 py-2.5 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-400 hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow-lg shadow-sky-500/20 transition flex items-center gap-2">
+            <svg id="playIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+            <svg id="pauseIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zM12.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"/></svg>
+            <span id="playBtnText">再生</span>
+          </button>
+
+          <button id="stopBtn" type="button" disabled class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed text-slate-200 border border-slate-700 transition" title="停止">
+            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><rect x="4" y="4" width="12" height="12" rx="1.5"/></svg>
+          </button>
+
+          <button id="loopBtn" type="button" class="px-3 py-2.5 rounded-xl text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition" title="ループ再生">
+            ループ: ON
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-2">
+            <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.114 5.636a9 9 0 010 12.728M16.463 8.288a5.25 5.25 0 010 7.424M6.75 8.25l4.72-4.72a.75.75 0 011.28.53v15.88a.75.75 0 01-1.28.53l-4.72-4.72H4.51c-.88 0-1.704-.507-1.938-1.354A9.01 9.01 0 012.25 12c0-.83.112-1.633.322-2.396C2.806 8.756 3.63 8.25 4.51 8.25H6.75z" />
+            </svg>
+            <input id="volumeSlider" type="range" min="0" max="150" value="100" class="w-24 sm:w-28" />
+            <span id="volumeLabel" class="text-xs font-mono text-slate-300 w-10 text-right">100%</span>
+          </div>
+
+          <button id="exportBtn" type="button" disabled class="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-emerald-500/20 hover:bg-emerald-500/30 disabled:opacity-40 disabled:cursor-not-allowed text-emerald-300 border border-emerald-500/40 transition flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
+            </svg>
+            <span id="exportBtnText">WAV保存</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Presets -->
+    <section class="flex flex-wrap items-center gap-2">
+      <span class="text-xs font-semibold text-slate-400 mr-1">プリセット:</span>
+      <button type="button" data-preset="flat" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">原音 (Flat)</button>
+      <button type="button" data-preset="bass" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 transition">バスブースト (+10dB)</button>
+      <button type="button" data-preset="mega" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-cyan-500/30 transition">超重低音 (+18dB)</button>
+      <button type="button" data-preset="clip" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 transition">音割れ爆音 (Clip)</button>
+      <button type="button" data-preset="nightcore" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-purple-300 border border-purple-500/30 transition">Nightcore (1.25x 高速)</button>
+      <button type="button" data-preset="slowed" class="preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 transition">Slowed + Bass (0.82x)</button>
+    </section>
+
+    <!-- Main Controls Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <!-- 1. Bass Boost -->
+      <section class="glass-panel rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-sky-400 shadow-[0_0_8px_#38bdf8]"></span>
+            <h2 class="text-sm font-bold text-white">バスブースト (重低音)</h2>
+          </div>
+          <span id="bassGainValue" class="text-sm font-mono font-bold text-sky-400">+0.0 dB</span>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1">
+              <span>ブースト量 (Low Shelf)</span>
+              <span>0 〜 +36 dB</span>
+            </div>
+            <input id="bassGainSlider" type="range" min="0" max="36" step="0.5" value="0" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1">
+              <span>対象周波数 (カットオフ)</span>
+              <span id="bassFreqValue" class="font-mono text-slate-200">90 Hz</span>
+            </div>
+            <input id="bassFreqSlider" type="range" min="40" max="200" step="5" value="90" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1">
+              <span>サブベース・パンチ (60Hz)</span>
+              <span id="subPunchValue" class="font-mono text-slate-200">+0.0 dB</span>
+            </div>
+            <input id="subPunchSlider" type="range" min="0" max="20" step="0.5" value="0" class="w-full" />
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1">
+              <span class="text-rose-300 font-medium">音割れ・歪みドライブ (Clip)</span>
+              <span id="clipDriveValue" class="font-mono text-rose-300">0%</span>
+            </div>
+            <input id="clipDriveSlider" type="range" min="0" max="100" step="1" value="0" class="w-full" />
+          </div>
+
+          <label class="flex items-center justify-between pt-2 border-t border-slate-800/80 cursor-pointer">
+            <span class="text-xs font-medium text-slate-300">音割れ防止リミッター</span>
+            <input id="limiterToggle" type="checkbox" checked class="w-4 h-4 accent-sky-500 rounded cursor-pointer" />
+          </label>
+        </div>
+      </section>
+
+      <!-- 2. Speed Up / Slow Down -->
+      <section class="glass-panel rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"></span>
+            <h2 class="text-sm font-bold text-white">スピード (高速 / スロー)</h2>
+          </div>
+          <span id="speedValue" class="text-sm font-mono font-bold text-emerald-400">1.00x</span>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1">
+              <span>スロー 0.25x 〜 高速 2.50x</span>
+              <span id="speedCategoryBadge" class="text-emerald-300 font-semibold">通常速度</span>
+            </div>
+            <input id="speedSlider" type="range" min="0.25" max="2.5" step="0.01" value="1.0" class="w-full emerald-slider" />
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 pt-1">
+            <button type="button" data-speed="0.5" class="speed-pill px-2 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">0.50x</button>
+            <button type="button" data-speed="0.75" class="speed-pill px-2 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">0.75x</button>
+            <button type="button" data-speed="0.85" class="speed-pill px-2 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">0.85x</button>
+            <button type="button" data-speed="1.0" class="speed-pill px-2 py-1.5 rounded-lg text-xs font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition">1.00x</button>
+            <button type="button" data-speed="1.25" class="speed-pill px-2 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">1.25x</button>
+            <button type="button" data-speed="1.5" class="speed-pill px-2 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">1.50x</button>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-relaxed">
+            スロー再生（0.5x〜0.85x）で重低音を強調したり、1.25x以上でスピードアップできます。
+          </p>
+        </div>
+      </section>
+
+      <!-- 3. Pitch Adjustment (with Auto Mode) -->
+      <section class="glass-panel rounded-2xl p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-purple-400 shadow-[0_0_8px_#c084fc]"></span>
+            <h2 class="text-sm font-bold text-white">ピッチ調整 (自動対応)</h2>
+          </div>
+          <span id="pitchValue" class="text-sm font-mono font-bold text-purple-400">0.0 st</span>
+        </div>
+
+        <!-- Pitch Mode Selector -->
+        <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-900/90 border border-slate-800">
+          <button type="button" data-pitch-mode="auto-link" class="pitch-mode-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-purple-500/25 text-purple-200 border border-purple-500/40 transition">
+            自動(連動)
+          </button>
+          <button type="button" data-pitch-mode="auto-keep" class="pitch-mode-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition">
+            自動(原音維持)
+          </button>
+          <button type="button" data-pitch-mode="manual" class="pitch-mode-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition">
+            手動調整
+          </button>
+        </div>
+
+        <div class="space-y-3">
+          <div>
+            <div class="flex justify-between text-xs text-slate-400 mb-1">
+              <span>音程シフト (-12 〜 +12 半音)</span>
+              <span id="pitchRatioLabel" class="font-mono text-slate-300">1.000x</span>
+            </div>
+            <input id="pitchSlider" type="range" min="-12" max="12" step="0.5" value="0" disabled class="w-full purple-slider" />
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <button id="pitchDownBtn" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">-1 半音</button>
+            <button id="pitchResetBtn" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">0 (原音)</button>
+            <button id="pitchUpBtn" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">+1 半音</button>
+          </div>
+
+          <p id="pitchModeDesc" class="text-[11px] text-slate-400 leading-relaxed">
+            <strong>自動(速度連動):</strong> スピードに応じてピッチが自然に自動変化します（高音質リサンプリング）。
+          </p>
+        </div>
+      </section>
+    </div>
+
+    <!-- Footer Credit -->
+    <footer class="text-center text-xs text-slate-500 pt-2 pb-1">
+      Made by <span class="text-slate-300 font-semibold tracking-wide">EL_UROKO</span>
+    </footer>
+
+    <!-- Startup Welcome Modal -->
+    <div id="welcomeModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
+      <div class="glass-panel max-w-md w-full rounded-2xl p-6 text-center space-y-5 border border-sky-500/30 shadow-2xl">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-gradient-to-br from-sky-400 to-purple-600 flex items-center justify-center shadow-lg shadow-sky-500/25">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3" />
+          </svg>
+        </div>
+        <div class="space-y-2">
+          <h2 class="text-base font-extrabold text-white tracking-tight">BASS STUDIO</h2>
+          <p class="text-sm text-slate-200 leading-relaxed">
+            このサイトは、EL_UROKOによって作られました。ここをタップして、EL_UROKOをフォローしてください
+          </p>
+        </div>
+        <div class="space-y-2.5">
+          <a href="https://www.tiktok.com/@el_uroko_aka_homura" target="_blank" rel="noopener noreferrer" class="block w-full py-3 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-pink-500 via-rose-500 to-sky-500 hover:opacity-95 text-white shadow-lg shadow-pink-500/25 transition">
+            EL_UROKO をフォローする (TikTok)
+          </a>
+          <button id="closeWelcomeModalBtn" type="button" class="w-full py-2.5 px-4 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+            閉じる（サイトを使う）
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-800/95 text-slate-100 text-xs font-semibold border border-slate-700 shadow-2xl"></div>
+  </div>
+
+  <script>
+    (() => {
+      // --- State ---
+      const state = {
+        audioCtx: null,
+        buffer: null,
+        fileName: '',
+        isPlaying: false,
+        loop: true,
+        volume: 1.0,
+        // Bass
+        bassGain: 0,
+        bassFreq: 90,
+        subPunch: 0,
+        clipDrive: 0,
+        limiterEnabled: true,
+        // Speed & Pitch
+        speed: 1.0,
+        pitchMode: 'auto-link', // 'auto-link' | 'auto-keep' | 'manual'
+        manualPitchSemitones: 0,
+        // Playback position tracking
+        playPosition: 0, // in seconds of original buffer
+        lastFrameTime: 0,
+        // Nodes
+        sourceNode: null,
+        granularNode: null,
+        lowShelfNode: null,
+        subPeakNode: null,
+        clipperNode: null,
+        limiterNode: null,
+        gainNode: null,
+        analyserNode: null,
+        rafId: null
+      };
+
+      // --- DOM Elements ---
+      const dropZone = document.getElementById('dropZone');
+      const fileInput = document.getElementById('fileInput');
+      const demoBtn = document.getElementById('demoBtn');
+      const resetAllBtn = document.getElementById('resetAllBtn');
+      const trackInfoBar = document.getElementById('trackInfoBar');
+      const trackNameEl = document.getElementById('trackName');
+      const trackMetaEl = document.getElementById('trackMeta');
+      const visualizerCanvas = document.getElementById('visualizerCanvas');
+      const visualizerOverlay = document.getElementById('visualizerOverlay');
+      const bassMeterBadge = document.getElementById('bassMeterBadge');
+
+      const seekBar = document.getElementById('seekBar');
+      const currentTimeLabel = document.getElementById('currentTimeLabel');
+      const totalTimeLabel = document.getElementById('totalTimeLabel');
+      const playPauseBtn = document.getElementById('playPauseBtn');
+      const playIcon = document.getElementById('playIcon');
+      const pauseIcon = document.getElementById('pauseIcon');
+      const playBtnText = document.getElementById('playBtnText');
+      const stopBtn = document.getElementById('stopBtn');
+      const loopBtn = document.getElementById('loopBtn');
+      const volumeSlider = document.getElementById('volumeSlider');
+      const volumeLabel = document.getElementById('volumeLabel');
+      const exportBtn = document.getElementById('exportBtn');
+      const exportBtnText = document.getElementById('exportBtnText');
+
+      const bassGainSlider = document.getElementById('bassGainSlider');
+      const bassGainValue = document.getElementById('bassGainValue');
+      const bassFreqSlider = document.getElementById('bassFreqSlider');
+      const bassFreqValue = document.getElementById('bassFreqValue');
+      const subPunchSlider = document.getElementById('subPunchSlider');
+      const subPunchValue = document.getElementById('subPunchValue');
+      const clipDriveSlider = document.getElementById('clipDriveSlider');
+      const clipDriveValue = document.getElementById('clipDriveValue');
+      const limiterToggle = document.getElementById('limiterToggle');
+
+      const speedSlider = document.getElementById('speedSlider');
+      const speedValue = document.getElementById('speedValue');
+      const speedCategoryBadge = document.getElementById('speedCategoryBadge');
+
+      const pitchSlider = document.getElementById('pitchSlider');
+      const pitchValue = document.getElementById('pitchValue');
+      const pitchRatioLabel = document.getElementById('pitchRatioLabel');
+      const pitchModeDesc = document.getElementById('pitchModeDesc');
+      const pitchDownBtn = document.getElementById('pitchDownBtn');
+      const pitchResetBtn = document.getElementById('pitchResetBtn');
+      const pitchUpBtn = document.getElementById('pitchUpBtn');
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.remove('hidden');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2600);
+      }
+
+      function ensureAudioContext() {
+        if (!state.audioCtx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          state.audioCtx = new AudioCtx();
+        }
+        if (state.audioCtx.state === 'suspended') {
+          state.audioCtx.resume();
+        }
+        return state.audioCtx;
+      }
+
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) sec = 0;
+        const m = Math.floor(sec / 60);
+        const s = Math.floor(sec % 60);
+        return `${m}:${s.toString().padStart(2, '0')}`;
+      }
+
+      function getEffectivePitchSemitones() {
+        if (state.pitchMode === 'auto-link') {
+          return 12 * Math.log2(state.speed);
+        }
+        if (state.pitchMode === 'auto-keep') {
+          return 0;
+        }
+        return state.manualPitchSemitones;
+      }
+
+      function getEffectivePitchRatio() {
+        return Math.pow(2, getEffectivePitchSemitones() / 12);
+      }
+
+      // --- Granular Overlap-Add Time/Pitch Processor (for independent speed & pitch) ---
+      function createGranularNode(ctx, buffer, startPosSec) {
+        const bufferSize = 2048;
+        const numCh = Math.min(buffer.numberOfChannels, 2);
+        const node = ctx.createScriptProcessor(bufferSize, 0, numCh);
+
+        const ch0 = buffer.getChannelData(0);
+        const ch1 = numCh > 1 ? buffer.getChannelData(1) : ch0;
+        const len = buffer.length;
+        const srRatio = buffer.sampleRate / ctx.sampleRate;
+
+        // Dual-grain Hann-windowed OLA for smooth pitch shifting / time stretching
+        const grainSize = 2048;
+        const halfGrain = grainSize / 2;
+        const hann = new Float32Array(grainSize);
+        for (let i = 0; i < grainSize; i++) {
+          hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (grainSize - 1)));
+        }
+
+        let pos = Math.max(0, Math.min(len - 1, startPosSec * buffer.sampleRate));
+        let grainPhaseA = 0;
+        let grainPhaseB = halfGrain;
+        let grainStartA = pos;
+        let grainStartB = pos;
+
+        const sampleAt = (arr, idx) => {
+          if (idx < 0 || idx >= len) {
+            if (!state.loop) return 0;
+            idx = ((idx % len) + len) % len;
+          }
+          const i0 = Math.floor(idx);
+          const i1 = (i0 + 1) < len ? i0 + 1 : (state.loop ? 0 : i0);
+          const frac = idx - i0;
+          return arr[i0] * (1 - frac) + arr[i1] * frac;
+        };
+
+        node.onaudioprocess = (e) => {
+          const out0 = e.outputBuffer.getChannelData(0);
+          const out1 = numCh > 1 ? e.outputBuffer.getChannelData(1) : null;
+
+          if (!state.isPlaying) {
+            out0.fill(0);
+            if (out1) out1.fill(0);
+            return;
+          }
+
+          const pitchRatio = getEffectivePitchRatio() * srRatio;
+          const speedInc = state.speed * srRatio;
+
+          for (let i = 0; i < bufferSize; i++) {
+            const wA = hann[grainPhaseA];
+            const wB = hann[grainPhaseB];
+
+            const idxA = grainStartA + grainPhaseA * pitchRatio;
+            const idxB = grainStartB + grainPhaseB * pitchRatio;
+
+            const s0 = sampleAt(ch0, idxA) * wA + sampleAt(ch0, idxB) * wB;
+            out0[i] = s0;
+
+            if (out1) {
+              const s1 = sampleAt(ch1, idxA) * wA + sampleAt(ch1, idxB) * wB;
+              out1[i] = s1;
+            }
+
+            pos += speedInc;
+            if (pos >= len) {
+              if (state.loop) {
+                pos -= len;
+              } else {
+                pos = len;
+                // Stop playback cleanly
+                setTimeout(() => {
+                  if (state.isPlaying && !state.loop) stopPlayback();
+                }, 0);
+                for (let k = i + 1; k < bufferSize; k++) {
+                  out0[k] = 0;
+                  if (out1) out1[k] = 0;
+                }
+                break;
+              }
+            }
+
+            grainPhaseA++;
+            if (grainPhaseA >= grainSize) {
+              grainPhaseA = 0;
+              grainStartA = pos;
+            }
+            grainPhaseB++;
+            if (grainPhaseB >= grainSize) {
+              grainPhaseB = 0;
+              grainStartB = pos;
+            }
+          }
+
+          state.playPosition = pos / buffer.sampleRate;
+        };
+
+        return node;
+      }
+
+      // --- Audio Graph Setup & Control ---
+      function makeClipCurve(drivePercent) {
+        const samples = 4096;
+        const curve = new Float32Array(samples);
+        if (drivePercent <= 0) {
+          for (let i = 0; i < samples; i++) {
+            curve[i] = (i * 2) / (samples - 1) - 1;
+          }
+          return curve;
+        }
+        const k = 1 + (drivePercent / 100) * 45;
+        for (let i = 0; i < samples; i++) {
+          const x = (i * 2) / (samples - 1) - 1;
+          // Hard-edged overdrive + digital clip for aggressive bass distortion
+          const driven = x * k;
+          curve[i] = Math.max(-0.98, Math.min(0.98, Math.tanh(driven) * 1.15));
+        }
+        return curve;
+      }
+
+      function buildEffectChain(ctx, destination) {
+        const lowShelf = ctx.createBiquadFilter();
+        lowShelf.type = 'lowshelf';
+        lowShelf.frequency.value = state.bassFreq;
+        lowShelf.gain.value = state.bassGain;
+
+        const subPeak = ctx.createBiquadFilter();
+        subPeak.type = 'peaking';
+        subPeak.frequency.value = 60;
+        subPeak.Q.value = 1.1;
+        subPeak.gain.value = state.subPunch;
+
+        const clipper = ctx.createWaveShaper();
+        clipper.curve = makeClipCurve(state.clipDrive);
+        clipper.oversample = 'none';
+
+        const limiter = ctx.createDynamicsCompressor();
+        limiter.threshold.value = state.limiterEnabled ? -2.0 : 0.0;
+        limiter.knee.value = 3.0;
+        limiter.ratio.value = state.limiterEnabled ? 16.0 : 1.0;
+        limiter.attack.value = 0.002;
+        limiter.release.value = 0.12;
+
+        const masterGain = ctx.createGain();
+        masterGain.gain.value = state.volume;
+
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        analyser.smoothingTimeConstant = 0.8;
+
+        lowShelf.connect(subPeak);
+        subPeak.connect(clipper);
+        clipper.connect(limiter);
+        limiter.connect(masterGain);
+        masterGain.connect(analyser);
+        analyser.connect(destination);
+
+        return { lowShelf, subPeak, clipper, limiter, masterGain, analyser };
+      }
+
+      function updateLiveAudioParams() {
+        if (state.lowShelfNode && state.audioCtx) {
+          const now = state.audioCtx.currentTime;
+          state.lowShelfNode.frequency.setTargetAtTime(state.bassFreq, now, 0.02);
+          state.lowShelfNode.gain.setTargetAtTime(state.bassGain, now, 0.02);
+        }
+        if (state.subPeakNode && state.audioCtx) {
+          state.subPeakNode.gain.setTargetAtTime(state.subPunch, state.audioCtx.currentTime, 0.02);
+        }
+        if (state.clipperNode) {
+          state.clipperNode.curve = makeClipCurve(state.clipDrive);
+        }
+        if (state.limiterNode && state.audioCtx) {
+          const now = state.audioCtx.currentTime;
+          state.limiterNode.threshold.setTargetAtTime(state.limiterEnabled ? -2.0 : 0.0, now, 0.02);
+          state.limiterNode.ratio.setTargetAtTime(state.limiterEnabled ? 16.0 : 1.0, now, 0.02);
+        }
+        if (state.gainNode && state.audioCtx) {
+          state.gainNode.gain.setTargetAtTime(state.volume, state.audioCtx.currentTime, 0.02);
+        }
+        if (state.sourceNode && state.pitchMode === 'auto-link' && state.audioCtx) {
+          state.sourceNode.playbackRate.setTargetAtTime(state.speed, state.audioCtx.currentTime, 0.02);
+        }
+      }
+
+      function teardownNodes() {
+        if (state.sourceNode) {
+          try {
+            state.sourceNode.onended = null;
+            state.sourceNode.stop();
+            state.sourceNode.disconnect();
+          } catch (_) {}
+          state.sourceNode = null;
+        }
+        if (state.granularNode) {
+          try {
+            state.granularNode.onaudioprocess = null;
+            state.granularNode.disconnect();
+          } catch (_) {}
+          state.granularNode = null;
+        }
+      }
+
+      function startPlayback() {
+        if (!state.buffer) return;
+        const ctx = ensureAudioContext();
+        teardownNodes();
+
+        if (!state.lowShelfNode) {
+          const chain = buildEffectChain(ctx, ctx.destination);
+          state.lowShelfNode = chain.lowShelf;
+          state.subPeakNode = chain.subPeak;
+          state.clipperNode = chain.clipper;
+          state.limiterNode = chain.limiter;
+          state.gainNode = chain.masterGain;
+          state.analyserNode = chain.analyser;
+        }
+
+        if (state.playPosition >= state.buffer.duration) {
+          state.playPosition = 0;
+        }
+
+        // Use native BufferSource when pitch is speed-linked (zero-artifact resampling)
+        if (state.pitchMode === 'auto-link') {
+          const src = ctx.createBufferSource();
+          src.buffer = state.buffer;
+          src.loop = state.loop;
+          src.playbackRate.value = state.speed;
+          src.connect(state.lowShelfNode);
+          src.onended = () => {
+            if (state.isPlaying && !state.loop && state.sourceNode === src) {
+              stopPlayback();
+            }
+          };
+          src.start(0, state.playPosition);
+          state.sourceNode = src;
+        } else {
+          // Use real-time Granular OLA processor for independent speed & pitch
+          const gran = createGranularNode(ctx, state.buffer, state.playPosition);
+          gran.connect(state.lowShelfNode);
+          state.granularNode = gran;
+        }
+
+        state.isPlaying = true;
+        state.lastFrameTime = performance.now();
+        updateTransportUI();
+        startVisualizerLoop();
+      }
+
+      function pausePlayback() {
+        if (!state.isPlaying) return;
+        state.isPlaying = false;
+        teardownNodes();
+        updateTransportUI();
+      }
+
+      function stopPlayback() {
+        state.isPlaying = false;
+        state.playPosition = 0;
+        teardownNodes();
+        updateTransportUI();
+        updateSeekUI();
+      }
+
+      function restartEngineIfPlaying() {
+        if (state.isPlaying) {
+          startPlayback();
+        }
+      }
+
+      // --- UI Updates ---
+      function updateTransportUI() {
+        if (state.isPlaying) {
+          playIcon.classList.add('hidden');
+          pauseIcon.classList.remove('hidden');
+          playBtnText.textContent = '一時停止';
+        } else {
+          playIcon.classList.remove('hidden');
+          pauseIcon.classList.add('hidden');
+          playBtnText.textContent = '再生';
+        }
+      }
+
+      function updateSeekUI() {
+        if (!state.buffer) {
+          seekBar.value = 0;
+          currentTimeLabel.textContent = '0:00';
+          totalTimeLabel.textContent = '0:00';
+          return;
+        }
+        const dur = state.buffer.duration;
+        const pos = Math.max(0, Math.min(dur, state.playPosition));
+        seekBar.value = dur > 0 ? Math.round((pos / dur) * 1000) : 0;
+        currentTimeLabel.textContent = formatTime(pos);
+        totalTimeLabel.textContent = formatTime(dur);
+      }
+
+      function updateAllControlLabels() {
+        // Bass
+        bassGainValue.textContent = `+${state.bassGain.toFixed(1)} dB`;
+        bassFreqValue.textContent = `${state.bassFreq} Hz`;
+        subPunchValue.textContent = `+${state.subPunch.toFixed(1)} dB`;
+        clipDriveValue.textContent = `${Math.round(state.clipDrive)}%`;
+        bassMeterBadge.textContent = `BASS +${(state.bassGain + state.subPunch * 0.5).toFixed(0)} dB`;
+
+        // Speed
+        speedValue.textContent = `${state.speed.toFixed(2)}x`;
+        if (state.speed < 0.95) {
+          speedCategoryBadge.textContent = 'スロー再生';
+          speedCategoryBadge.className = 'text-sky-300 font-semibold';
+        } else if (state.speed > 1.05) {
+          speedCategoryBadge.textContent = 'スピードアップ';
+          speedCategoryBadge.className = 'text-purple-300 font-semibold';
+        } else {
+          speedCategoryBadge.textContent = '通常速度';
+          speedCategoryBadge.className = 'text-emerald-300 font-semibold';
+        }
+
+        document.querySelectorAll('.speed-pill').forEach(btn => {
+          const val = parseFloat(btn.dataset.speed);
+          if (Math.abs(val - state.speed) < 0.005) {
+            btn.className = 'speed-pill px-2 py-1.5 rounded-lg text-xs font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 transition';
+          } else {
+            btn.className = 'speed-pill px-2 py-1.5 rounded-lg text-xs font-mono bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition';
+          }
+        });
+
+        // Pitch
+        const st = getEffectivePitchSemitones();
+        const ratio = getEffectivePitchRatio();
+        const sign = st > 0.05 ? '+' : '';
+        pitchValue.textContent = `${sign}${st.toFixed(1)} st`;
+        pitchRatioLabel.textContent = `${ratio.toFixed(3)}x`;
+
+        document.querySelectorAll('.pitch-mode-btn').forEach(btn => {
+          if (btn.dataset.pitchMode === state.pitchMode) {
+            btn.className = 'pitch-mode-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-purple-500/25 text-purple-200 border border-purple-500/40 transition';
+          } else {
+            btn.className = 'pitch-mode-btn px-2 py-1.5 rounded-lg text-[11px] font-semibold text-slate-400 hover:text-slate-200 border border-transparent transition';
+          }
+        });
+
+        const isManual = state.pitchMode === 'manual';
+        pitchSlider.disabled = !isManual;
+        pitchDownBtn.disabled = !isManual;
+        pitchResetBtn.disabled = !isManual;
+        pitchUpBtn.disabled = !isManual;
+
+        if (state.pitchMode === 'auto-link') {
+          pitchSlider.value = Math.max(-12, Math.min(12, st));
+          pitchModeDesc.innerHTML = '<strong>自動(速度連動):</strong> スピードに応じてピッチが自然に自動変化します（高音質リサンプリング）。';
+        } else if (state.pitchMode === 'auto-keep') {
+          pitchSlider.value = 0;
+          pitchModeDesc.innerHTML = '<strong>自動(原音維持):</strong> スピードを変えても原曲のキー（音程）を自動で保ちます。';
+        } else {
+          pitchSlider.value = state.manualPitchSemitones;
+          pitchModeDesc.innerHTML = '<strong>手動調整:</strong> スピードとは独立して -12〜+12 半音の範囲で自由に音程を変更できます。';
+        }
+      }
+
+      // --- Visualizer Loop ---
+      function startVisualizerLoop() {
+        cancelAnimationFrame(state.rafId);
+
+        const render = (now) => {
+          const dt = (now - state.lastFrameTime) / 1000;
+          state.lastFrameTime = now;
+
+          if (state.isPlaying && state.buffer) {
+            if (state.pitchMode === 'auto-link') {
+              state.playPosition += dt * state.speed;
+              if (state.playPosition >= state.buffer.duration) {
+                if (state.loop) {
+                  state.playPosition = state.playPosition % state.buffer.duration;
+                } else {
+                  state.playPosition = state.buffer.duration;
+                }
+              }
+            }
+            updateSeekUI();
+          }
+
+          drawVisualizer();
+          if (state.isPlaying) {
+            state.rafId = requestAnimationFrame(render);
+          }
+        };
+
+        state.rafId = requestAnimationFrame(render);
+      }
+
+      function drawVisualizer() {
+        const canvas = visualizerCanvas;
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+          canvas.width = Math.floor(rect.width * dpr);
+          canvas.height = Math.floor(rect.height * dpr);
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        if (!state.analyserNode) return;
+
+        const bufLen = state.analyserNode.frequencyBinCount;
+        const data = new Uint8Array(bufLen);
+        state.analyserNode.getByteFrequencyData(data);
+
+        const bars = 48;
+        const step = Math.max(1, Math.floor((bufLen * 0.75) / bars));
+        const barW = (canvas.width / bars) * 0.72;
+        const gap = (canvas.width / bars) * 0.28;
+
+        for (let i = 0; i < bars; i++) {
+          const val = data[i * step] / 255;
+          const barH = Math.max(4 * dpr, val * canvas.height * 0.82);
+          const x = i * (barW + gap) + gap / 2;
+          const y = canvas.height - barH;
+
+          const grad = ctx.createLinearGradient(0, y, 0, canvas.height);
+          if (i < 10) {
+            // Sub & Bass range highlight
+            grad.addColorStop(0, '#38bdf8');
+            grad.addColorStop(1, '#1d4ed8');
+          } else {
+            grad.addColorStop(0, '#c084fc');
+            grad.addColorStop(1, '#3b82f6');
+          }
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.roundRect(x, y, barW, barH, [4 * dpr, 4 * dpr, 0, 0]);
+          ctx.fill();
+        }
+      }
+
+      // --- File Loading & Demo Synth ---
+      async function loadAudioFile(file) {
+        if (!file) return;
+        try {
+          const ctx = ensureAudioContext();
+          showToast('音源をデコード中...');
+          const arrayBuf = await file.arrayBuffer();
+          const audioBuf = await ctx.decodeAudioData(arrayBuf);
+          applyLoadedBuffer(audioBuf, file.name);
+          showToast('読み込み完了！再生できます');
+        } catch (err) {
+          console.error(err);
+          showToast('音声ファイルの読み込みに失敗しました');
+        }
+      }
+
+      function applyLoadedBuffer(audioBuf, name) {
+        stopPlayback();
+        state.buffer = audioBuf;
+        state.fileName = name;
+        state.playPosition = 0;
+
+        trackInfoBar.classList.remove('hidden');
+        trackNameEl.textContent = name;
+        const srKhz = (audioBuf.sampleRate / 1000).toFixed(1);
+        const chText = audioBuf.numberOfChannels === 1 ? 'Mono' : 'Stereo';
+        trackMetaEl.textContent = `${srKhz} kHz · ${chText} · ${formatTime(audioBuf.duration)}`;
+
+        visualizerOverlay.classList.add('hidden');
+        seekBar.disabled = false;
+        playPauseBtn.disabled = false;
+        stopBtn.disabled = false;
+        exportBtn.disabled = false;
+        updateSeekUI();
+      }
+
+      async function generateDemoBeat() {
+        const ctx = ensureAudioContext();
+        const sr = ctx.sampleRate;
+        const duration = 8.0; // 8-second 120 BPM loop
+        const offline = new OfflineAudioContext(2, Math.floor(sr * duration), sr);
+
+        const bpm = 120;
+        const beat = 60 / bpm;
+
+        for (let b = 0; b < 16; b++) {
+          const t = b * beat;
+          // Punchy 808 Kick + Sub Bass
+          const osc = offline.createOscillator();
+          const gain = offline.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(135, t);
+          osc.frequency.exponentialRampToValueAtTime(42, t + 0.14);
+          gain.gain.setValueAtTime(0.85, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+          osc.connect(gain);
+          gain.connect(offline.destination);
+          osc.start(t);
+          osc.stop(t + 0.45);
+
+          // Off-beat Hi-hat
+          const hatTime = t + beat * 0.5;
+          const noiseBuf = offline.createBuffer(1, Math.floor(sr * 0.06), sr);
+          const nData = noiseBuf.getChannelData(0);
+          for (let i = 0; i < nData.length; i++) nData[i] = Math.random() * 2 - 1;
+          const noise = offline.createBufferSource();
+          noise.buffer = noiseBuf;
+          const hp = offline.createBiquadFilter();
+          hp.type = 'highpass';
+          hp.frequency.value = 7000;
+          const hGain = offline.createGain();
+          hGain.gain.setValueAtTime(0.18, hatTime);
+          hGain.gain.exponentialRampToValueAtTime(0.001, hatTime + 0.05);
+          noise.connect(hp);
+          hp.connect(hGain);
+          hGain.connect(offline.destination);
+          noise.start(hatTime);
+
+          // Synth Chord / Arp
+          const notes = [220, 261.63, 329.63, 392.0];
+          const synth = offline.createOscillator();
+          const sFilter = offline.createBiquadFilter();
+          const sGain = offline.createGain();
+          synth.type = 'triangle';
+          synth.frequency.setValueAtTime(notes[b % notes.length], t);
+          sFilter.type = 'lowpass';
+          sFilter.frequency.setValueAtTime(1400, t);
+          sGain.gain.setValueAtTime(0.18, t);
+          sGain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          synth.connect(sFilter);
+          sFilter.connect(sGain);
+          sGain.connect(offline.destination);
+          synth.start(t);
+          synth.stop(t + 0.38);
+        }
+
+        const rendered = await offline.startRendering();
+        applyLoadedBuffer(rendered, 'Demo_808_Bass_Loop_120BPM.wav');
+        startPlayback();
+        showToast('デモ音源を再生中（スライダーで変化を試せます）');
+      }
+
+      // --- Offline WAV Export ---
+      async function exportProcessedWav() {
+        if (!state.buffer) return;
+        exportBtn.disabled = true;
+        exportBtnText.textContent = '書き出し中...';
+
+        try {
+          const srcBuf = state.buffer;
+          const sr = srcBuf.sampleRate;
+          const outDur = srcBuf.duration / state.speed;
+          const outLen = Math.max(1, Math.floor(outDur * sr));
+          const numCh = Math.min(2, srcBuf.numberOfChannels);
+          const offline = new OfflineAudioContext(numCh, outLen, sr);
+
+          let processedSourceBuf = srcBuf;
+
+          // If pitch != speed-linked, pre-render OLA pitch/time shift into a buffer
+          if (state.pitchMode !== 'auto-link') {
+            const shifted = offline.createBuffer(numCh, outLen, sr);
+            const pitchRatio = getEffectivePitchRatio();
+            const grainSize = 2048;
+            const halfGrain = grainSize / 2;
+            const hann = new Float32Array(grainSize);
+            for (let i = 0; i < grainSize; i++) {
+              hann[i] = 0.5 * (1 - Math.cos((2 * Math.PI * i) / (grainSize - 1)));
+            }
+            for (let c = 0; c < numCh; c++) {
+              const inData = srcBuf.getChannelData(c);
+              const outData = shifted.getChannelData(c);
+              const inLen = inData.length;
+              let pos = 0;
+              let pA = 0, pB = halfGrain;
+              let sA = 0, sB = 0;
+              const sampleAt = (idx) => {
+                if (idx < 0 || idx >= inLen) return 0;
+                const i0 = Math.floor(idx);
+                const i1 = Math.min(inLen - 1, i0 + 1);
+                const f = idx - i0;
+                return inData[i0] * (1 - f) + inData[i1] * f;
+              };
+              for (let i = 0; i < outLen; i++) {
+                outData[i] = sampleAt(sA + pA * pitchRatio) * hann[pA] + sampleAt(sB + pB * pitchRatio) * hann[pB];
+                pos += state.speed;
+                pA++;
+                if (pA >= grainSize) { pA = 0; sA = pos; }
+                pB++;
+                if (pB >= grainSize) { pB = 0; sB = pos; }
+              }
+            }
+            processedSourceBuf = shifted;
+          }
+
+          const src = offline.createBufferSource();
+          src.buffer = processedSourceBuf;
+          if (state.pitchMode === 'auto-link') {
+            src.playbackRate.value = state.speed;
+          }
+
+          const chain = buildEffectChain(offline, offline.destination);
+          src.connect(chain.lowShelf);
+          src.start(0);
+
+          const rendered = await offline.startRendering();
+          const wavBlob = audioBufferToWav(rendered);
+          const url = URL.createObjectURL(wavBlob);
+          const a = document.createElement('a');
+          const baseName = (state.fileName || 'audio').replace(/\.[^/.]+$/, '');
+          a.href = url;
+          a.download = `${baseName}_bassboost.wav`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          showToast('WAVファイルの書き出しが完了しました');
+        } catch (err) {
+          console.error(err);
+          showToast('書き出し中にエラーが発生しました');
+        } finally {
+          exportBtn.disabled = false;
+          exportBtnText.textContent = 'WAV保存';
+        }
+      }
+
+      function audioBufferToWav(buffer) {
+        const numCh = buffer.numberOfChannels;
+        const sr = buffer.sampleRate;
+        const len = buffer.length;
+        const bytesPerSample = 2;
+        const dataSize = len * numCh * bytesPerSample;
+        const ab = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(ab);
+
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+        };
+
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, numCh, true);
+        view.setUint32(24, sr, true);
+        view.setUint32(28, sr * numCh * bytesPerSample, true);
+        view.setUint16(32, numCh * bytesPerSample, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, dataSize, true);
+
+        const channels = [];
+        for (let c = 0; c < numCh; c++) channels.push(buffer.getChannelData(c));
+
+        let offset = 44;
+        for (let i = 0; i < len; i++) {
+          for (let c = 0; c < numCh; c++) {
+            const s = Math.max(-1, Math.min(1, channels[c][i]));
+            view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+            offset += 2;
+          }
+        }
+        return new Blob([ab], { type: 'audio/wav' });
+      }
+
+      // --- Event Listeners ---
+      dropZone.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          loadAudioFile(e.target.files[0]);
+        }
+      });
+
+      dropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropZone.classList.add('drop-active');
+      });
+      dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop-active'));
+      dropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropZone.classList.remove('drop-active');
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+          loadAudioFile(e.dataTransfer.files[0]);
+        }
+      });
+
+      demoBtn.addEventListener('click', generateDemoBeat);
+
+      playPauseBtn.addEventListener('click', () => {
+        if (!state.buffer) return;
+        if (state.isPlaying) pausePlayback();
+        else startPlayback();
+      });
+
+      stopBtn.addEventListener('click', stopPlayback);
+
+      loopBtn.addEventListener('click', () => {
+        state.loop = !state.loop;
+        loopBtn.textContent = state.loop ? 'ループ: ON' : 'ループ: OFF';
+        loopBtn.className = state.loop
+          ? 'px-3 py-2.5 rounded-xl text-xs font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40 transition'
+          : 'px-3 py-2.5 rounded-xl text-xs font-semibold bg-slate-800 text-slate-400 border border-slate-700 transition';
+        if (state.sourceNode) state.sourceNode.loop = state.loop;
+      });
+
+      seekBar.addEventListener('input', () => {
+        if (!state.buffer) return;
+        state.playPosition = (parseFloat(seekBar.value) / 1000) * state.buffer.duration;
+        updateSeekUI();
+        if (state.isPlaying) startPlayback();
+      });
+
+      volumeSlider.addEventListener('input', () => {
+        const v = parseFloat(volumeSlider.value);
+        state.volume = v / 100;
+        volumeLabel.textContent = `${Math.round(v)}%`;
+        updateLiveAudioParams();
+      });
+
+      exportBtn.addEventListener('click', exportProcessedWav);
+
+      // Bass controls
+      bassGainSlider.addEventListener('input', () => {
+        state.bassGain = parseFloat(bassGainSlider.value);
+        updateAllControlLabels();
+        updateLiveAudioParams();
+      });
+      bassFreqSlider.addEventListener('input', () => {
+        state.bassFreq = parseFloat(bassFreqSlider.value);
+        updateAllControlLabels();
+        updateLiveAudioParams();
+      });
+      subPunchSlider.addEventListener('input', () => {
+        state.subPunch = parseFloat(subPunchSlider.value);
+        updateAllControlLabels();
+        updateLiveAudioParams();
+      });
+      clipDriveSlider.addEventListener('input', () => {
+        state.clipDrive = parseFloat(clipDriveSlider.value);
+        updateAllControlLabels();
+        updateLiveAudioParams();
+      });
+      limiterToggle.addEventListener('change', () => {
+        state.limiterEnabled = limiterToggle.checked;
+        updateLiveAudioParams();
+      });
+
+      // Speed controls
+      speedSlider.addEventListener('input', () => {
+        state.speed = parseFloat(speedSlider.value);
+        updateAllControlLabels();
+        updateLiveAudioParams();
+      });
+      document.querySelectorAll('.speed-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.speed = parseFloat(btn.dataset.speed);
+          speedSlider.value = state.speed;
+          updateAllControlLabels();
+          updateLiveAudioParams();
+        });
+      });
+
+      // Pitch controls
+      document.querySelectorAll('.pitch-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const prevMode = state.pitchMode;
+          state.pitchMode = btn.dataset.pitchMode;
+          updateAllControlLabels();
+          if (prevMode !== state.pitchMode) {
+            if ((prevMode === 'auto-link') !== (state.pitchMode === 'auto-link')) {
+              restartEngineIfPlaying();
+            }
+          }
+        });
+      });
+
+      pitchSlider.addEventListener('input', () => {
+        state.manualPitchSemitones = parseFloat(pitchSlider.value);
+        updateAllControlLabels();
+      });
+      pitchDownBtn.addEventListener('click', () => {
+        state.manualPitchSemitones = Math.max(-12, state.manualPitchSemitones - 1);
+        updateAllControlLabels();
+      });
+      pitchUpBtn.addEventListener('click', () => {
+        state.manualPitchSemitones = Math.min(12, state.manualPitchSemitones + 1);
+        updateAllControlLabels();
+      });
+      pitchResetBtn.addEventListener('click', () => {
+        state.manualPitchSemitones = 0;
+        updateAllControlLabels();
+      });
+
+      // Presets
+      function applyPreset(name) {
+        if (name === 'flat') {
+          state.bassGain = 0;
+          state.bassFreq = 90;
+          state.subPunch = 0;
+          state.clipDrive = 0;
+          state.limiterEnabled = true;
+          limiterToggle.checked = true;
+          state.speed = 1.0;
+          state.pitchMode = 'auto-link';
+          state.manualPitchSemitones = 0;
+        } else if (name === 'bass') {
+          state.bassGain = 10;
+          state.bassFreq = 95;
+          state.subPunch = 4;
+          state.clipDrive = 0;
+        } else if (name === 'mega') {
+          state.bassGain = 18;
+          state.bassFreq = 110;
+          state.subPunch = 8;
+          state.clipDrive = 0;
+          state.limiterEnabled = true;
+          limiterToggle.checked = true;
+        } else if (name === 'clip') {
+          state.bassGain = 32;
+          state.bassFreq = 125;
+          state.subPunch = 16;
+          state.clipDrive = 80;
+          state.limiterEnabled = false;
+          limiterToggle.checked = false;
+        } else if (name === 'nightcore') {
+          state.bassGain = 6;
+          state.bassFreq = 90;
+          state.subPunch = 2;
+          state.speed = 1.25;
+          state.pitchMode = 'auto-link';
+        } else if (name === 'slowed') {
+          state.bassGain = 12;
+          state.bassFreq = 100;
+          state.subPunch = 5;
+          state.speed = 0.82;
+          state.pitchMode = 'auto-link';
+        }
+
+        bassGainSlider.value = state.bassGain;
+        bassFreqSlider.value = state.bassFreq;
+        subPunchSlider.value = state.subPunch;
+        clipDriveSlider.value = state.clipDrive;
+        speedSlider.value = state.speed;
+        updateAllControlLabels();
+        updateLiveAudioParams();
+        restartEngineIfPlaying();
+      }
+
+      document.querySelectorAll('.preset-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyPreset(btn.dataset.preset);
+          showToast(`プリセット「${btn.textContent}」を適用しました`);
+        });
+      });
+
+      resetAllBtn.addEventListener('click', () => {
+        applyPreset('flat');
+        showToast('すべての設定を初期値に戻しました');
+      });
+
+      // Welcome Modal
+      const welcomeModal = document.getElementById('welcomeModal');
+      const closeWelcomeModalBtn = document.getElementById('closeWelcomeModalBtn');
+      if (closeWelcomeModalBtn && welcomeModal) {
+        closeWelcomeModalBtn.addEventListener('click', () => {
+          welcomeModal.classList.add('hidden');
+        });
+        welcomeModal.addEventListener('click', (e) => {
+          if (e.target === welcomeModal) {
+            welcomeModal.classList.add('hidden');
+          }
+        });
+      }
+
+      // Initial render
+      updateAllControlLabels();
+      updateSeekUI();
+    })();
+  </script>
+</body>
+</html>
+```
